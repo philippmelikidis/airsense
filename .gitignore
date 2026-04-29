@@ -1,0 +1,110 @@
+# =============================================================================
+# AirSense PM2.5 Forecasting — .gitignore
+# =============================================================================
+
+# --- Python ------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.env
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# --- Daten — zu groß für Versionskontrolle, lokal gehalten -------------------
+data/raw/
+data/processed/
+*.parquet
+*.pkl
+*.npz
+*.joblib
+*.h5
+*.hdf5
+
+# Daten-Verzeichnisse leer halten via .gitkeep (nicht ignored)
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- LaTeX-Bauartefakte ------------------------------------------------------
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.idx
+*.ilg
+*.ind
+*.nav
+*.snm
+*.vrb
+# macOS-Finder-Duplikate ("Foo 2.txt", "Foo.run 2.xml" etc.)
+*[[:space:]]2.*
+*[[:space:]]2
+main 2.*
+
+# Das fertige PDF behalten wir IM Repo (zur einfachen Ansicht ohne LaTeX-Toolchain)
+!paper/main.pdf
+
+# --- macOS / Windows ---------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDE ---------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# --- Tokens / Secrets — NIEMALS committen -----------------------------------
+.env.local
+.env.*.local
+*.token
+secrets/
+config/secrets.json
+
+# --- Jupyter -----------------------------------------------------------------
+.jupyter/
+profile_default/
+ipython_config.py
+
+# --- Node (für ggf. Frontend-Build später) ----------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+
+# --- Logs --------------------------------------------------------------------
+*.log
+logs/
+
+# --- Lehrmaterialien (nicht eigener Inhalt, gehört nicht ins Repo) ----------
+AI*.pdf
+Syllabus*.pdf
+Planning_SLR*.pdf
+MachineLearningServiceRepository.pdf
+
+# --- Notebook-Build-Artefakte ----------------------------------------------
+build_notebook.py.bak
+*.ipynb_temp
+src/
+
+# --- Output-Ordner -----------------------------------------------------------
+outputs/

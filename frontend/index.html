@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AirSense — PM2.5 Forecasting Service</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+    <header class="hero">
+        <div class="container">
+            <div class="brand">
+                <span class="logo">⌬</span>
+                <div>
+                    <h1>AirSense Analytics</h1>
+                    <p class="tagline">PM2.5 Forecasting für Smart Cities</p>
+                </div>
+            </div>
+            <div class="status-pill" id="api-status">
+                <span class="dot"></span>
+                <span id="status-text">prüfe API…</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="tabs">
+        <div class="container">
+            <button class="tab active" data-tab="live">Live · Stuttgart</button>
+            <button class="tab" data-tab="backtest">Backtest · Wintersmog 2016/2017</button>
+            <button class="tab" data-tab="services">Service-Bündel</button>
+            <button class="tab" data-tab="architecture">Architektur</button>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <!-- LIVE-TAB ------------------------------------------------------- -->
+        <section class="panel active" id="panel-live">
+            <div class="panel-header">
+                <h2>Live-Forecast Stuttgart</h2>
+                <p class="muted">
+                    Aktuelle Luftqualität von WAQI (World Air Quality Index)
+                    durch unseren Service. Methodischer Hinweis: das Modell ist
+                    auf Beijing-Daten kalibriert — die Live-Demo zeigt die
+                    Pipeline-Funktionalität, nicht die Prognosegüte für
+                    Stuttgart-spezifische Verhältnisse.
+                </p>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="card metric">
+                    <div class="metric-label">Aktuell beobachtet</div>
+                    <div class="metric-value" id="live-current">—</div>
+                    <div class="metric-unit">µg/m³ PM2.5</div>
+                    <div class="metric-meta" id="live-station">Lade…</div>
+                </div>
+                <div class="card metric highlight">
+                    <div class="metric-label">In 24 h prognostiziert</div>
+                    <div class="metric-value" id="live-forecast">—</div>
+                    <div class="metric-unit">µg/m³ PM2.5</div>
+                    <div class="metric-meta" id="live-confidence">CI 95 %: —</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">Schwellenwarnung</div>
+                    <div class="metric-value" id="live-classification">—</div>
+                    <div class="metric-unit" id="live-threshold-value">@ 51,1 µg/m³</div>
+                    <div class="metric-meta" id="live-recall">Recall: —</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Schwellenwert-Konfiguration</h3>
+                    <p class="muted">
+                        Im Service-Szenario ist die Klassifikations-Schwelle
+                        pro Kundengruppe konfigurierbar. Verschiebe den Slider
+                        und beobachte, wie sich der Recall verändert.
+                    </p>
+                </div>
+                <div class="threshold-control">
+                    <input type="range" id="threshold-slider" min="35" max="120" step="1" value="51" />
+                    <div class="threshold-display">
+                        <span class="threshold-current" id="threshold-display">51 µg/m³</span>
+                        <span class="threshold-recall" id="threshold-recall">Recall ≈ 0,945</span>
+                    </div>
+                </div>
+                <div class="threshold-presets">
+                    <button class="preset" data-value="35">WHO Tagesgrenzwert (35)</button>
+                    <button class="preset" data-value="51">F2-optimal (51,1)</button>
+                    <button class="preset" data-value="75">WHO Stufe 3 (75)</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Aktuelle Eingabewerte</h3>
+                    <p class="muted">Was der Service gerade als Featurevektor nutzt.</p>
+                </div>
+                <div class="kv-grid" id="live-features">—</div>
+                <button class="btn-primary" id="refresh-live">Aktualisieren</button>
+            </div>
+        </section>
+
+        <!-- BACKTEST-TAB --------------------------------------------------- -->
+        <section class="panel" id="panel-backtest">
+            <div class="panel-header">
+                <h2>Backtest auf Wintersmog-Periode</h2>
+                <p class="muted">
+                    Reale Beijing-Test-Daten der Wintersmog-Periode
+                    Dezember 2016 – Mitte Januar 2017 an der Aotizhongxin-Station,
+                    mit den tatsächlichen Modellvorhersagen unseres LightGBM-Modells.
+                    Diese Daten wurden im Notebook (Phase 5/6) berechnet und als JSON
+                    exportiert.
+                </p>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="card metric">
+                    <div class="metric-label">Test-Periode</div>
+                    <div class="metric-value" id="backtest-period">—</div>
+                    <div class="metric-meta">Aotizhongxin Station</div>
+                </div>
+                <div class="card metric highlight">
+                    <div class="metric-label">Test-RMSE</div>
+                    <div class="metric-value" id="backtest-rmse">—</div>
+                    <div class="metric-unit">µg/m³</div>
+                </div>
+                <div class="card metric">
+                    <div class="metric-label">F1@75 µg/m³</div>
+                    <div class="metric-value" id="backtest-f1">—</div>
+                    <div class="metric-meta">F2 ≈ 0,79 (Recall-betont)</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Beobachtet vs. 24-h-Forecast</h3>
+                    <p class="muted">
+                        Schwarz: tatsächlich gemessenes PM2.5. Blau:
+                        LightGBM-Vorhersage 24 h im Voraus. Rote Linie:
+                        WHO-Schwelle 75 µg/m³.
+                    </p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="backtest-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h3>Diagnose: Residuen pro Tag</h3>
+                    <p class="muted">
+                        Mittlerer absoluter Fehler pro Tag der Periode.
+                        Ausschläge markieren extreme Smog-Ereignisse, die
+                        ohne Synoptikdaten strukturell nicht prognostizierbar sind.
+                    </p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="residuals-chart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- SERVICES-TAB --------------------------------------------------- -->
+        <section class="panel" id="panel-services">
+            <div class="panel-header">
+                <h2>Datenbasierte Services</h2>
+                <p class="muted">
+                    Drei differenzierte Service-Bündel auf Basis derselben
+                    Forecasting-Engine, mit angepassten Schwellen, Latenzen
+                    und Output-Formaten je Kundengruppe.
+                </p>
+            </div>
+
+            <div class="grid grid-3">
+                <div class="card service">
+                    <div class="service-icon">🏛</div>
+                    <h3>Bürger-API</h3>
+                    <p class="service-target">B2G · Kommunen, Umweltämter</p>
+                    <ul class="service-features">
+                        <li>Anonymisierte stündliche Forecasts</li>
+                        <li>Öffentlich, gecacht, ohne Authentifizierung</li>
+                        <li>Konservative Schwelle 50 µg/m³ → hoher Recall</li>
+                    </ul>
+                    <pre class="json-snippet" id="snippet-buerger"></pre>
+                </div>
+
+                <div class="card service">
+                    <div class="service-icon">🏭</div>
+                    <h3>Industrie-Compliance</h3>
+                    <p class="service-target">B2B · Emissionspflichtige Anlagen</p>
+                    <ul class="service-features">
+                        <li>Webhook-Alerts bei Überschreitungs-Wahrscheinlichkeit > 70 %</li>
+                        <li>EU-AQD und 39. BImSchV automatisches Reporting</li>
+                        <li>SLA: 24 h Vorlauf garantiert</li>
+                    </ul>
+                    <pre class="json-snippet" id="snippet-industrie"></pre>
+                </div>
+
+                <div class="card service">
+                    <div class="service-icon">🚛</div>
+                    <h3>Logistik-Routing</h3>
+                    <p class="service-target">Flottenbetreiber, Lieferdienste</p>
+                    <ul class="service-features">
+                        <li>Plug-in für Telematik-Systeme (Webfleet, Geotab)</li>
+                        <li>Pro Routensegment Risiko-Score</li>
+                        <li>ESG-Reporting + Fahrer-Health-Tracking</li>
+                    </ul>
+                    <pre class="json-snippet" id="snippet-logistik"></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ARCHITECTURE-TAB ----------------------------------------------- -->
+        <section class="panel" id="panel-architecture">
+            <div class="panel-header">
+                <h2>System-Architektur</h2>
+                <p class="muted">
+                    Drei Schichten: Datenpipeline, Modell-Service, Konsumenten.
+                    MLOps-Bausteine (Drift-Monitor, Modell-Registry,
+                    Retraining-Trigger) als Querschnittsdienste.
+                </p>
+            </div>
+
+            <div class="card">
+                <img src="../figures/phase7_architecture.png" alt="Architekturdiagramm" class="architecture-img" />
+            </div>
+
+            <div class="grid grid-2">
+                <div class="card">
+                    <h3>Modell-Performance</h3>
+                    <table class="results-table">
+                        <thead>
+                            <tr>
+                                <th>Modell</th>
+                                <th>RMSE</th>
+                                <th>F1@75</th>
+                                <th>Δ vs. Persistence</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Persistence</td><td>95,74</td><td>0,57</td><td>0 %</td></tr>
+                            <tr><td>Climatology</td><td>88,14</td><td>0,58</td><td>+7,9 %</td></tr>
+                            <tr><td>Random Forest</td><td>80,86</td><td>0,63</td><td>+15,5 %</td></tr>
+                            <tr><td>LSTM</td><td>83,06</td><td>0,56</td><td>+13,3 %</td></tr>
+                            <tr class="best"><td><strong>LightGBM</strong></td><td><strong>79,23</strong></td><td><strong>0,64</strong></td><td><strong>+17,2 %</strong></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card">
+                    <h3>Tech-Stack</h3>
+                    <div class="techstack">
+                        <span class="tech">Python 3.11+</span>
+                        <span class="tech">LightGBM</span>
+                        <span class="tech">scikit-learn</span>
+                        <span class="tech">TensorFlow</span>
+                        <span class="tech">FastAPI</span>
+                        <span class="tech">Pydantic v2</span>
+                        <span class="tech">Docker</span>
+                        <span class="tech">SHAP</span>
+                        <span class="tech">Pandas / NumPy</span>
+                        <span class="tech">Chart.js</span>
+                    </div>
+                    <h3 style="margin-top: 1.5rem;">Erfolgskriterien</h3>
+                    <ul class="goal-list">
+                        <li><span class="goal-check">✓</span> RMSE-Verbesserung erzielt (+17,2 % Tree, F2 = 0,79)</li>
+                        <li><span class="goal-check">✓</span> Inferenz-Latenz &lt; 200 ms (real: 0,3–18 ms)</li>
+                        <li><span class="goal-check">✓</span> Recall ≥ 0,85 erreichbar (bei Schwelle 51 µg/m³: 0,952)</li>
+                        <li><span class="goal-warn">⚠</span> F1 ≥ 0,75 nur via Schwellen-Tuning (F2-Optimum)</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>
+                AirSense Analytics — Fallstudie im Modul Artificial Intelligence,
+                Reutlingen University, Prof. Dr. Alexander Rossmann.
+                Datensatz: Beijing Multi-Site Air-Quality (UCI ID 501;
+                Zhang et al. 2017). Quellcode unter
+                <a href="https://github.com/philippmelikidis/airsense">github.com/philippmelikidis/airsense</a>.
+            </p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

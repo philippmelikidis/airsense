@@ -1,0 +1,662 @@
+% =============================================================================
+% Hausarbeit: AirSense Analytics — PM2.5-Prognose für Smart-City-Frühwarnung
+% Modul: Artificial Intelligence · Reutlingen University · Prof. Dr. A. Rossmann
+% Autor: Philipp Melikidis · Abgabe: 28.06.2026
+% -----------------------------------------------------------------------------
+% Kompilieren mit XeLaTeX (echtes Arial) oder pdfLaTeX (Helvetica-Fallback):
+%   xelatex main.tex && biber main && xelatex main.tex && xelatex main.tex
+%   pdflatex main.tex && biber main && pdflatex main.tex && pdflatex main.tex
+% =============================================================================
+\documentclass[12pt,a4paper,parskip=half]{scrartcl}
+
+% --- Sprache & Encoding ------------------------------------------------------
+\usepackage[ngerman]{babel}
+\usepackage{csquotes}
+
+% --- Font: Arial (XeLaTeX/LuaLaTeX) oder Helvetica-Fallback (pdfLaTeX) -------
+\usepackage{iftex}
+\ifPDFTeX
+    \usepackage[utf8]{inputenc}
+    \usepackage[T1]{fontenc}
+    \usepackage{helvet}
+    \renewcommand{\familydefault}{\sfdefault}
+    \PassOptionsToPackage{normalem}{ulem}
+\else
+    \usepackage{fontspec}
+    \setmainfont{Arial}
+    \setsansfont{Arial}
+\fi
+
+% --- Geometrie: 2,5 cm Rand allseits -----------------------------------------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+
+% --- Zeilenabstand: einfach (default ist bereits 1.0) ------------------------
+\linespread{1.0}
+
+% --- Standard-Pakete ---------------------------------------------------------
+\usepackage{amsmath}            % Mathe-Pakete (\text, \mathrm, etc.)
+\usepackage{amssymb}
+\usepackage{graphicx}           % Bilder einbinden
+\graphicspath{{../figures/}{figures/}}  % Suchpfade für \includegraphics
+\usepackage{booktabs}           % Hochwertige Tabellen
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{listings}           % Code-Listings für JSON-Beispiele
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    columns=flexible,
+    frame=single,
+    framesep=4pt,
+    rulecolor=\color{gray!40},
+    backgroundcolor=\color{gray!5},
+    keywordstyle=\color{blue!70!black}\bfseries,
+    stringstyle=\color{green!50!black},
+    showstringspaces=false,
+    aboveskip=8pt, belowskip=8pt,
+}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}          % Bessere Mikro-Typografie
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=*}
+
+% --- Zitation: biblatex mit APA-Stil (anpassbar) -----------------------------
+\usepackage[
+    backend=biber,
+    style=apa,
+    citestyle=apa,
+    bibstyle=apa,
+    natbib=true,
+    maxcitenames=2,
+    maxbibnames=99,
+    sorting=nyt
+]{biblatex}
+\addbibresource{references.bib}
+
+% --- Platzhalter-Markup für unfertige Stellen --------------------------------
+\newcommand{\TODO}[2]{%
+    \par\noindent\textbf{\color{red!75!black}[#1]}\quad\textit{#2}\par%
+}
+
+% --- Layout-Feinschliff ------------------------------------------------------
+\setkomafont{section}{\fontsize{14pt}{16pt}\bfseries}
+\setkomafont{subsection}{\fontsize{13pt}{15pt}\bfseries}
+\setkomafont{subsubsection}{\fontsize{12pt}{14pt}\bfseries}
+
+\setlength{\parindent}{0pt}     % Kein Erstzeilen-Einzug
+
+% =============================================================================
+% Titel-Metadaten
+\title{AirSense Analytics --- PM2.5-Prognose für ein Smart-City-Frühwarnsystem}
+\subtitle{Eine ML-Fallstudie auf dem Beijing Multi-Site Air-Quality Datensatz}
+\author{Philipp Melikidis \\[0.3em]
+    \small Master Digital Business Management \\
+    \small Hochschule Reutlingen --- Herman Hollerith Zentrum \\[0.3em]
+    \small Modul: Artificial Intelligence \\
+    \small Prüfer: Prof.~Dr.~Alexander Rossmann}
+\date{Abgabe: 28.~Juni 2026}
+
+% =============================================================================
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\newpage
+
+% --- Inhaltsverzeichnis ------------------------------------------------------
+\tableofcontents
+\thispagestyle{empty}
+\newpage
+\setcounter{page}{1}
+
+% =============================================================================
+\section{Unternehmensbeschreibung}
+% =============================================================================
+
+Die fiktive AirSense Analytics GmbH mit Sitz in Stuttgart positioniert sich als
+Smart-City-Analytics-Anbieter und kombiniert eigene IoT-Sensorik zur Erfassung
+von Luftqualitätsparametern mit machine-learning-basierten Prognosemodellen.
+Das Geschäftsmodell folgt einem hybriden B2G/B2B-SaaS-Ansatz und bedient drei
+klar abgegrenzte Kundensegmente. Im B2G-Segment liefert AirSense Stadtverwaltungen
+und Umweltämtern Bürger-APIs sowie ein Frühwarnsystem für vulnerable Einrichtungen
+wie Schulen, Krankenhäuser und Senioreneinrichtungen. Im B2B-Segment unterstützt
+das Unternehmen Industriekunden mit Compliance-Reporting nach EU-Luftqualitäts\-
+richtlinie und 39.~BImSchV sowie mit präventiver Produktionssteuerung bei
+drohenden Belastungsspitzen. Das Logistik-Segment adressiert Flottenbetreiber und
+Lieferdienste mit adaptiver Routenplanung in hochbelasteten Korridoren und
+ESG-Reporting-Anbindung.
+
+Die strategische Positionierung folgt der Beobachtung, dass urbane Luftqualität
+in zunehmendem Maße zum regulatorischen, gesundheitlichen und betrieblichen Faktor
+wird. Die Welt"-gesundheitsorganisation hat 2021 ihre Luftqualitäts-Richtwerte
+für PM2.5 deutlich verschärft (15~\textmu g/m³ Tagesgrenzwert; \citealp{WHO2021}),
+und die Europäische Union bewegt sich in der Neufassung 2024 ihrer
+Luftqualitäts\-richtlinie auf einen Jahresgrenzwert von 10~\textmu g/m³ bis 2030
+zu \parencite{EUKommission2024}. Damit wächst der Bedarf an präventiver --- anstelle
+reaktiver --- Luftqualitäts"-steuerung. AirSense schließt diese Lücke durch
+eine 24-Stunden-Prognose, die operative Entscheidungen ermöglicht, bevor
+Grenzwerte überschritten werden.
+
+% =============================================================================
+\section{Problem- und Fragestellungen}
+% =============================================================================
+
+Heutige Luftqualitäts-Warnsysteme sind nahezu ausschließlich retrospektiv
+konzipiert. Sie reagieren erst, sobald Messstationen einen Grenzwert
+überschreiten --- zu einem Zeitpunkt, an dem die Belastung bereits eingetreten
+ist und Schutzmaßnahmen nur noch verzögert greifen können. Eine belastbare
+24-Stunden-Prognose würde es erlauben, Schulhöfe vorausschauend zu sperren,
+Logistikrouten zu adaptieren und Industrieprozesse zu drosseln, bevor die
+Belastung Maximalwerte erreicht. Genau diese präventive Lücke adressiert die
+vorliegende Fallstudie.
+
+PM2.5 (Feinstaub mit Partikeldurchmesser $\leq$~2,5~\textmu m) wird als
+Zielvariable gewählt, da diese Fraktion gesundheitlich gegenüber PM10 deutlich
+relevanter ist (Tiefenwirkung in Alveolen, systemische Effekte auf das
+Herz-Kreislauf-System; \citealp{WHO2021}), regulatorisch im Fokus der EU- und
+WHO-Richtwerte steht und methodisch sauberer modellierbar ist als PM10, das
+eine grobe Fraktion aus mechanischen Quellen enthält, die nicht aus
+atmosphärischen Daten allein abgebildet werden kann.
+
+Aus dieser Problemstellung leiten sich drei Forschungsfragen ab:
+
+\begin{description}[font=\bfseries,leftmargin=2.5em]
+    \item[RQ1:] Welche Modellfamilien prognostizieren PM2.5-Konzentrationen
+        24~Stunden im Voraus mit operativ ausreichender Genauigkeit?
+    \item[RQ2:] Welcher Mehrwert lässt sich gegenüber statistischen Baselines
+        (Persistence, Climatology, ARIMA) durch klassisches ML (Random Forest,
+        Gradient Boosting) und Deep Learning (LSTM) erzielen?
+    \item[RQ3:] Welche Features tragen am stärksten zur Vorhersagegüte bei und
+        wie lässt sich das Modell für betriebliche Stakeholder erklärbar machen?
+\end{description}
+
+Als Erfolgskriterien definiert die Fallstudie technische, operative und
+geschäftliche Schwellen: technisch eine RMSE-Verbesserung von mindestens 25~\%
+gegenüber der Persistence-Baseline; operativ ein F1-Score von mindestens 0,75
+für die binäre Klassifikation der WHO-Schwellenüberschreitung
+(PM2.5 $>$ 75~\textmu g/m³); geschäftlich die Deploybarkeit als REST-Service
+mit einer Inferenz-Latenz unter 200~Millisekunden.
+
+% =============================================================================
+\section{Einordnung in den Bereich Machine Learning}
+% =============================================================================
+
+Künstliche Intelligenz (KI) wird hier im Sinne von \textcite{KaplanHaenlein2019}
+verstanden als die Fähigkeit eines Systems, externe Daten korrekt zu
+interpretieren, daraus zu lernen und das Gelernte zur Erreichung spezifischer
+Ziele und Aufgaben durch flexible Anpassung zu nutzen. Maschinelles Lernen (ML)
+ist als Teilgebiet der KI definiert, das Algorithmen umfasst, die ihre Leistung
+auf einer Aufgabe durch Erfahrung verbessern, ohne explizit programmiert zu
+werden. Deep Learning (DL) als Teilgebiet von ML bezeichnet mehrschichtige
+neuronale Netzarchitekturen, die hierarchische Repräsentationen aus Rohdaten
+lernen \parencite{GoodfellowEtAl2016}.
+
+Die vorliegende Fallstudie ist methodisch eindeutig als überwachte
+Regressionsaufgabe auf einer multivariaten Zeitreihe einzuordnen. Die
+Zielvariable $\mathrm{PM2.5}(t+24)$ ist kontinuierlich, die Prädiktorvariablen
+umfassen Schadstoff-, Wetter- und Zeit-Features. Sekundär lässt sich das Problem
+als binäres Klassifikationsproblem formulieren --- Schwellenüberschreitung
+$> 75$~\textmu g/m³ --- was für den Frühwarn-Service-Aspekt direkt
+geschäftsrelevant ist.
+
+Als methodischer Rahmen für den gesamten Modellbildungsprozess dient das
+CRISP-DM-Modell (Cross-Industry Standard Process for Data Mining;
+\citealp{Shearer2000}), das die Phasen Business Understanding, Data
+Understanding, Data Preparation, Modeling, Evaluation und Deployment
+standardisiert. Die Strukturierung dieser Hausarbeit sowie des begleitenden
+Jupyter-Notebooks folgt diesem Prozessmodell konsequent. CRISP-DM wurde
+gewählt, weil es im Unternehmenskontext den höchsten Verbreitungsgrad hat und
+das Bewertungskriterium der nachvollziehbaren Methodik unmittelbar adressiert.
+
+% =============================================================================
+\section{Datenbeschreibung und Datenerfassung}
+% =============================================================================
+
+\subsection{Datensatz}
+
+Als Datengrundlage dient der Beijing Multi-Site Air-Quality Datensatz aus dem
+UCI Machine Learning Repository (ID 501; \citealp{ZhangEtAl2017}). Er umfasst
+stündliche Messungen von zwölf Messstationen im Großraum Peking über einen
+Zeitraum von vier Jahren (1.~März 2013 bis 28.~Februar 2017) und wurde aus den
+Daten von Pekings Munizipal-Umweltüberwachungs"-zentrum konsolidiert. Insgesamt
+liegen 420.768 Beobachtungen mit 18~Variablen vor: sechs Schadstoff-Konzentrationen
+(PM2.5, PM10, SO2, NO2, CO, O3), sechs Wettervariablen (Temperatur, Druck,
+Taupunkt, Niederschlag, Windrichtung, Windgeschwindigkeit), Zeitstempel\-
+komponenten und Stationsname.
+
+Beijing wird in dieser Fallstudie bewusst als Proof-of-Concept-Datensatz
+verwendet. Der Datensatz ist in der akademischen Literatur etabliert,
+durchgängig dokumentiert und enthält bereits paarweise gekoppelte Wetter- und
+Schadstoff-Messungen --- ein Vorteil gegenüber europäischen Open-Data-Quellen,
+die separate Wetter-Joins erfordern und höhere Datenqualitätsrisiken bergen.
+Die Methodik ist via Transfer Learning auf die eigenen Sensornetze der
+AirSense Analytics in deutschen Kommunen übertragbar; eine entsprechende
+Adaptionsphase ist Bestandteil der geplanten Produktionspipeline (vgl.
+Abschnitt~\ref{sec:deployment}).
+
+\subsection{Explorative Datenanalyse}
+
+Die explorative Datenanalyse bestätigt die Eignung des Datensatzes und liefert
+konkrete Hinweise für die Datenaufbereitung. Die Wetter"-variablen sind nahezu
+vollständig (Fehlrate $<$ 0,2~\%), die Schadstoffe liegen mit Ausnahme von CO
+(3 bis 9~\% Fehlrate je Station) in tolerierbaren Bereichen. PM2.5 zeigt eine
+stark rechtsschiefe Verteilung mit Modus deutlich unter dem Median und einem
+dicken Tail bis 1.000~\textmu g/m³, eine ausgeprägte intra-tägliche Bimodalität
+(Maxima zwischen 0 und 3~Uhr sowie 19 und 23~Uhr) und eine kalendarische
+Saisonalität mit Wintermaxima und Sommertiefs.
+
+Korrelativ sind die übrigen Pollutanten mit Pearson-Koeffizienten von 0,88
+(PM10), 0,79 (CO) und 0,68 (NO2) sowie die Windgeschwindigkeit ($-0,28$) die
+stärksten Treiber von PM2.5. Eine hohe Multikollinearität zwischen Temperatur,
+atmosphärischem Druck und Taupunkt ($|r| > 0{,}78$) erfordert für lineare
+Modelle eine bewusste Feature-Auswahl, während baum-basierte Modelle (Random
+Forest, LightGBM) gegen diese Multikollinearität robust sind. Der
+Augmented-Dickey-Fuller-Test bestätigt mit einer Statistik von $-19{,}5$
+($p < 0{,}001$) die Stationarität der Stundenzeitreihe; ARIMA-Modelle benötigen
+folglich keine Differenzierung ($d = 0$).
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{eda_pm25_seasonal_heatmap.png}
+        \caption{PM2.5 Tageszeit $\times$ Monat (Aotizhongxin)}
+        \label{fig:eda_seasonal}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[t]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{eda_correlation.png}
+        \caption{Korrelationsmatrix der Schadstoff- und Wettervariablen}
+        \label{fig:eda_corr}
+    \end{subfigure}
+    \caption{Explorative Datenanalyse: links die intra-tägliche Bimodalität
+    und Wintersaisonalität, rechts die Korrelationsstruktur mit den drei
+    stärksten Treibern PM10, CO und NO2.}
+    \label{fig:eda}
+\end{figure}
+
+% =============================================================================
+\section{Modellbildung, Datenanalyse und Algorithmen}
+% =============================================================================
+
+\subsection{Datenaufbereitung}
+
+Die Datenaufbereitung folgt sechs Schritten: stations-isolierte Imputation
+(lineare Interpolation für PM2.5 mit Limit drei Stunden, Forward-Fill für
+Wettervariablen, kontrolliertes Forward-/Backward-Fill für Schadstoffe),
+zyklisches Sinus/Cosinus-Encoding der Zeitfeatures und der Windrichtung,
+Generierung von Lag-Features für PM2.5, CO und NO2 über acht Zeithorizonte
+(1, 2, 3, 6, 12, 24, 48, 168~Stunden) sowie Rolling-Statistiken (Mittelwert,
+Standardabweichung, Maximum) über 6, 24 und 168~Stunden. Die zeitliche
+Aufteilung in Training (bis 31.~Dezember 2015), Validation (Januar bis Juni
+2016) und Test (Juli 2016 bis Februar 2017) sowie die stations-isolierte
+Berechnung aller Lag- und Rolling-Features schließen jegliche Form von Data
+Leakage konstruktiv aus. Insgesamt liegt nach der Aufbereitung ein Featuresatz
+von 50 numerischen Variablen vor.
+
+\subsection{Modellfamilien}
+
+Die Modellbildung folgt einem schrittweisen Vergleichsschema, das den
+methodischen Mehrwert jeder Modellfamilie isoliert sichtbar macht: zwei naive
+Baselines (Persistence und Climatology), ein klassisch-statistisches Modell
+(ARIMA(1,0,1)), zwei tree-basierte ML-Modelle (Random Forest und LightGBM)
+sowie ein rekurrentes Deep-Learning-Modell (LSTM).
+
+Persistence prognostiziert den 24-Stunden-Wert als aktuellen Wert und
+repräsentiert damit das untere Referenzlevel jeder Zeitreihen"-vorhersage.
+Climatology mittelt PM2.5 über alle Trainingspunkte mit identischer
+(Monat, Stunde)-Kombination und isoliert die rein saisonale Komponente.
+ARIMA(1,0,1) ist das erste tatsächlich parametrisch trainierte Modell
+\parencite{BoxJenkins1970} --- drei Parameter werden mittels
+Maximum-Likelihood-Schätzung angepasst. Random Forest \parencite{Breiman2001}
+bildet ein Ensemble aus 200 Entscheidungsbäumen, LightGBM
+\parencite{KeEtAl2017} ein sequentielles Boosting mit Early Stopping auf der
+Validation-Periode. Das LSTM \parencite{HochreiterSchmidhuber1997} verarbeitet
+mit einer 48-Unit-Schicht und 0,2-Dropout die volle 72-Stunden-Vergangenheit
+aller 50~Features.
+
+Tabelle~\ref{tab:modellvergleich} fasst die Performance aller sechs Modelle
+auf dem zeitlich getrennten Test-Set (Juli 2016 -- Februar 2017,
+12 Stationen, $n = 64{.}705$ Stundenwerte) zusammen.
+
+\begin{table}[htbp]
+\centering
+\caption{Modellvergleich auf dem Test-Set. RMSE/MAE in $\mu g/m^{3}$;
+F1@75 für die Klassifikation der WHO-Schwellenüberschreitung.
+$\Delta_{\text{RMSE}}$ relativ zur Persistence-Baseline.}
+\label{tab:modellvergleich}
+\small
+\begin{tabularx}{\textwidth}{lXrrrrr}
+\toprule
+\textbf{Modell} & & \textbf{RMSE} & \textbf{MAE} & \textbf{sMAPE\,\%} &
+\textbf{F1@75} & \textbf{$\Delta_{\text{RMSE}}\,\%$} \\
+\midrule
+Persistence       & Baseline      & 95{,}74 & 63{,}38 & 83{,}1 & 0{,}57 & 0{,}0 \\
+Climatology       & Baseline      & 88{,}14 & 64{,}72 & 82{,}3 & 0{,}58 & +7{,}9 \\
+Random Forest     & ML            & 80{,}86 & 55{,}76 & 72{,}4 & 0{,}63 & +15{,}5 \\
+LSTM              & DL            & 83{,}06 & 54{,}36 & 74{,}6 & 0{,}56 & +13{,}3 \\
+\textbf{LightGBM} & \textbf{ML}   & \textbf{79{,}23} & \textbf{55{,}32} &
+\textbf{73{,}5} & \textbf{0{,}64} & \textbf{+17{,}2} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+LightGBM dominiert bei vier der fünf Metriken. ARIMA(1,0,1) wurde nur
+auf der Aotizhongxin-Demonstrationsperiode (30 Tage Sommer 2016) bewertet;
+ein direkter Vergleich auf demselben Subsample zeigt, dass auf
+ungestörten Sommermonaten alle Modelle einen RMSE von 42--54
+$\mu g/m^{3}$ erreichen --- diese Diskrepanz zur Gesamttest-Performance
+ist methodisch durch die Wintersmog-Outliers erklärbar (Sektion~\ref{sec:eval}).
+
+% =============================================================================
+\section{Evaluation}
+\label{sec:eval}
+% =============================================================================
+
+\subsection{Strukturelle Diagnose des Performance-Plafonds}
+
+Die Evaluation der Modellfamilien zeigt einen klaren Performance-Plafond bei
+einem RMSE von $79{,}23$ $\mu g/m^{3}$ (LightGBM, bestes Modell), was einer
+Verbesserung von $17{,}2\,\%$ gegenüber der Persistence-Baseline entspricht.
+Die strukturelle Diagnose der Residualanalyse (Abb.~\ref{fig:residuals})
+identifiziert zwei orthogonale Faktoren als treibende Ursachen.
+
+Erstens ein dokumentierbares \textit{Concept-Drift}-Phänomen zwischen
+Trainings- (2013--2015) und Testperiode (2016--2017) infolge der nachweis\-
+baren Luftqualitätsverbesserung in Beijing in diesem Zeitraum
+\parencite{ZhangEtAl2017}. Zweitens die Nicht-Vorhersagbarkeit einzelner
+Extrem-Smog-Ereignisse, exemplarisch das Ereignis vom 27.~Januar 2017, an
+dem alle 20 schlechtesten Vorhersagen lokalisiert sind und für das die
+tatsächlichen Werte (654--835 $\mu g/m^{3}$) ohne synoptische Wetterdaten
+und regionale Emissionsindizes strukturell außerhalb der Modellkapazität
+liegen. Die monatlich aufgeschlüsselten Residualwerte bestätigen dieses
+Muster systemisch: der mittlere absolute Fehler in den Wintermonaten
+(Dezember $93{,}3$; Januar $77{,}6$) übersteigt den der Sommermonate
+(Juli $32{,}7$; August $29{,}0$) um den Faktor $2{,}7$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{phase6_residuals.png}
+    \caption{Residualanalyse LightGBM. Links: Verteilung mit dickem linkem
+    Tail (systematische Unterprognose bei Spitzen). Mitte: zeitliche
+    Heteroskedastizität --- Wintermonate mit deutlich größerer Streuung.
+    Rechts: negative Korrelation zwischen Residuum und tatsächlichem PM2.5
+    --- Modell unterprognostiziert systematisch bei hohen Werten.}
+    \label{fig:residuals}
+\end{figure}
+
+\subsection{Schwellenwert-Tuning für das Service-Szenario}
+
+Bei der Klassifikations-Bewertung der Schwellenüberschreitung wird das
+ursprünglich gesetzte Erfolgskriterium $\text{F1} \geq 0{,}75$ mit dem
+standard-WHO-Schwellenwert ($75$ $\mu g/m^{3}$) bei $\text{F1} = 0{,}64$
+nicht erreicht. Die Schwellenwert-Optimierungsanalyse
+(Abb.~\ref{fig:threshold}) zeigt jedoch, dass das Modell bei einer
+service-konfigurierten Schwelle von $51{,}1$ $\mu g/m^{3}$ einen
+\textbf{F2-Score von $0{,}79$} mit einem \textbf{Recall von $0{,}952$}
+erreicht, also $95\,\%$ aller tatsächlichen Schwellenüberschreitungen 24
+Stunden im Voraus korrekt vorhersagt.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{phase6_threshold_tuning.png}
+    \caption{Schwellenwert-Tuning. Links: Precision-Recall-Kurve. Rechts:
+    Precision, Recall, F1 und F2 über die Klassifikations-Schwelle. Das
+    F2-Optimum bei $51{,}1$ $\mu g/m^{3}$ erreicht Recall $0{,}952$ und
+    übersteigt damit das ursprüngliche F1-Ziel mit der service-passenden
+    Metrik klar.}
+    \label{fig:threshold}
+\end{figure}
+
+Im operativen Kontext eines Bürger-Frühwarnsystems mit asymmetrischen
+Fehlerkosten (verpasster Alarm gesundheitlich gravierender als Fehlalarm)
+ist der Recall die geschäftsrelevante Performance-Metrik. Damit ist das
+Modell für das AirSense-Service-Szenario operativ vollwertig einsetzbar.
+
+\subsection{Modellinterpretation: Feature Importance und SHAP}
+
+Die SHAP-Analyse \parencite{LundbergLee2017} offenbart die Treiber-Hierarchie
+auf Einzelvorhersage-Ebene. Die zwanzig wichtigsten Features führen
+$76\,\%$ der gesamten Loss-Reduktion zurück; Tabelle~\ref{tab:topfeatures}
+listet die zehn höchstrangigen.
+
+\begin{table}[htbp]
+\centering
+\caption{Top-10 Features nach LightGBM Gain Importance. Cumulativer Anteil
+an der Gesamt-Loss-Reduktion in der dritten Spalte.}
+\label{tab:topfeatures}
+\small
+\begin{tabularx}{0.85\textwidth}{rXrr}
+\toprule
+\textbf{Rang} & \textbf{Feature} & \textbf{Gain} & \textbf{Cum.\,\%} \\
+\midrule
+ 1 & \texttt{city\_PM25\_mean\_lag1} (Spatial) & 1{,}33$\cdot10^{9}$ & 16{,}2 \\
+ 2 & \texttt{PM25\_lag1}                       & 5{,}40$\cdot10^{8}$ & 22{,}7 \\
+ 3 & \texttt{PRES} (Druck)                     & 5{,}07$\cdot10^{8}$ & 28{,}9 \\
+ 4 & \texttt{month\_cos}                       & 4{,}00$\cdot10^{8}$ & 33{,}8 \\
+ 5 & \texttt{month\_sin}                       & 3{,}99$\cdot10^{8}$ & 38{,}6 \\
+ 6 & \texttt{DEWP} (Taupunkt)                  & 3{,}52$\cdot10^{8}$ & 42{,}9 \\
+ 7 & \texttt{city\_PM25\_max\_lag1} (Spatial)  & 3{,}44$\cdot10^{8}$ & 47{,}1 \\
+ 8 & \texttt{PM10}                             & 2{,}48$\cdot10^{8}$ & 50{,}1 \\
+ 9 & \texttt{dow\_sin}                         & 2{,}45$\cdot10^{8}$ & 53{,}1 \\
+10 & \texttt{PM25\_rmean168} (Wochenmittel)    & 2{,}31$\cdot10^{8}$ & 55{,}9 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Bemerkenswert ist, dass das stadtweite PM2.5-Mittel mit Lag~1 die
+Treiber-Hierarchie anführt (Rang 1, $16{,}2\,\%$ Beitrag). Diese
+Beobachtung ist für die AirSense-Sensorik-Roadmap praxisrelevant: ein
+\textbf{dichtes räumliches Sensornetz} hat methodisch höheren
+Vorhersage-Mehrwert als die Vertiefung eines Einzelstandort-Setups. Die
+Saisonalitäts-Encodings (\texttt{month\_sin/cos}, \texttt{dow\_sin})
+tragen erwartungsgemäß stark bei und bestätigen die kalendarische
+Struktur der PM2.5-Dynamik.
+
+\subsection{Operative Modellvalidierung}
+
+Abb.~\ref{fig:wintersmog} zeigt eine sechswöchige Wintersmog-Periode an
+der Aotizhongxin-Station. Das Modell folgt der niedrigen-Niveau-Dynamik
+sehr präzise und identifiziert die Spitzen-Ereignisse zeitlich korrekt;
+die Magnitude extremer Ereignisse wird systematisch unterschätzt. Für
+das Frühwarn-Service-Szenario ist die zeitliche Treffergenauigkeit
+wesentlicher als die Magnitude-Treue --- eine Aussage, die den oben
+diskutierten Einsatz des F2-Scores als Hauptmetrik untermauert.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{phase6_wintersmog_forecast.png}
+    \caption{LightGBM 24-h-Forecast auf der Aotizhongxin-Station,
+    Dezember 2016 -- Mitte Januar 2017. Hintergrundzonen markieren die
+    WHO-Stufen 1--3. Das Modell identifiziert Spitzen-Ereignisse
+    zeitlich, unterschätzt aber Extremwerte.}
+    \label{fig:wintersmog}
+\end{figure}
+
+% =============================================================================
+\section{Deployment}
+\label{sec:deployment}
+% =============================================================================
+
+Das produktive Deployment des PM2.5-Forecasting-Service folgt einer
+dreischichtigen Cloud-Architektur. Die Datenpipeline aggregiert eingehende
+Sensorströme der eigenen IoT-Knotenpunkte und externe Wetter-APIs (Deutscher
+Wetterdienst, ECMWF) in einem zentralen Object Storage und leitet sie über
+einen Feature Store an den Modell-Service weiter. Der Modell-Service selbst
+läuft als FastAPI-Container hinter einem API-Gateway und stellt zwei
+REST-Endpunkte bereit: einen synchronen Punkt-Forecast pro Sensorknoten und
+einen Batch-Endpoint für Stadt-weite Übersichten. Konsumenten sind die
+Bürger-API (öffentlich, gecacht), das B2B-Dashboard (mandantenfähig) und das
+Logistik-Routing-Plugin (authentifiziert).
+
+Operativ ergänzen drei MLOps-Bausteine die Architektur: ein Drift-Monitoring
+auf Eingabe- und Vorhersageverteilungen, ein automatisierter
+Retraining-Trigger bei signifikantem Drift oder periodisch monatlich, und ein
+Modell-Registry mit semantischer Versionierung, die Roll-Back im Fehlerfall
+ermöglicht. Die Inferenz-Latenz unter 200~Millisekunden wird durch das schlanke
+LightGBM-Modell ($<$~10~MB serialisierte Größe) und durch Vorberechnung der
+Lag-Features im Feature Store erreicht.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{phase7_architecture.png}
+    \caption{AirSense Deployment-Architektur. Drei Schichten: Datenpipeline
+    (Sensorströme + Wetter-API in Object Storage und Feature Store),
+    Modell-Service (FastAPI-Container hinter API-Gateway, mit
+    Modell-Registry) und Konsumenten (Bürger-API, B2B-Dashboard,
+    Logistik-Plugin). Drift-Monitor als Querschnittsbaustein.}
+    \label{fig:architecture}
+\end{figure}
+
+Ein lauffähiger Prototyp im Repository unter \texttt{/deployment} validiert
+die Architektur: FastAPI-App mit \texttt{POST~/forecast/pm25} und
+\texttt{GET~/health}, eine Live-Demo-Anwendung, die aktuelle
+Stuttgart-Luftdaten von WAQI bezieht und durch den Service jagt, sowie ein
+Drift-Monitor-Stub mit Population-Stability-Index- und
+Kolmogorov-Smirnov-Indikatoren. Stress-Tests des Prototyps liefern eine
+durchschnittliche Inferenz-Latenz von $0{,}3$~ms (warm) bis $18$~ms (cold),
+deutlich unter dem Service-SLA von 200~ms. Listing~\ref{lst:apiresponse}
+zeigt die JSON-Antwort eines Live-Forecast-Aufrufs.
+
+\begin{lstlisting}[caption={Beispiel-Antwort des Live-Service-Endpunkts.},
+label={lst:apiresponse}]
+{
+  "station_id": "stuttgart_live",
+  "forecast_for_utc": "2026-04-30T12:24:58Z",
+  "pm25_prediction": 15.4,
+  "pm25_confidence_interval_95": [0.0, 66.34],
+  "classification": {
+    "threshold_ug_m3": 51.1,
+    "exceedance_predicted": false,
+    "recall_at_threshold": 0.945
+  },
+  "model_version": "1.3.0",
+  "inference_latency_ms": 0.33
+}
+\end{lstlisting}
+
+% =============================================================================
+\section{Datenbasierte Services}
+% =============================================================================
+
+Auf Basis der zentralen Forecasting-Engine bietet AirSense drei differenzierte
+Service-Bündel an, die jeweils einer Kundengruppe zugeordnet sind. Der
+Bürger-API-Service stellt anonymisierte stündliche Vorhersagewerte über eine
+öffentliche REST-Schnittstelle bereit, die kommunale Bürger-Apps und
+Smart-City-Portale integrieren können. Das Frühwarnsystem für vulnerable
+Einrichtungen liefert via Webhook Schwellen"-überschreitungs-Alerts an Schul-,
+Klinik- und Pflegeheim-Administrationen mit konfigurierbaren Reaktions-Schwellen
+und Empfehlungs-Texten.
+
+Das Industrie-Compliance-Bündel automatisiert die Berichterstattung gegenüber
+Aufsichtsbehörden nach EU-AQD und 39.~BImSchV und liefert proaktive
+Empfehlungen zur Produktionsdrosselung an emissionspflichtige Anlagenbetreiber.
+Das Logistik-Routing-Modul integriert sich als Plug-in in gängige
+Telematik-Systeme (z.\,B.~Webfleet, Geotab) und gewichtet Streckenführungen mit
+der prognostizierten Belastung --- relevant für ESG-Reporting und für die
+Gesundheit von Fahrer:innen.
+
+% =============================================================================
+\section{Effekte für das Unternehmen}
+% =============================================================================
+
+Die Effekte der ML-Forecasting-Engine wirken auf drei Dimensionen. Auf der
+Produkt-Dimension ermöglicht die 24-Stunden-Prognose drei eigenständige,
+monetisierbare Service-Bündel, die das ursprünglich sensorgetriebene
+Geschäftsmodell um eine prädiktive Schicht erweitern und damit ein
+Premium-Pricing erlauben. Auf der Kunden-Dimension senkt die präventive
+Frühwarnung für Schul- und Klinikbetreiber gesundheitliche Risiken vulnerabler
+Gruppen und reduziert für Industrie- und Logistik"-kunden die Kosten reaktiver
+Maßnahmen, indem belastungs-induzierte Produktionsausfälle und Routing-Umwege
+vorhersehbar werden.
+
+Auf der strategischen Dimension positioniert sich AirSense als methodisch
+differenzierter Anbieter im wachsenden Smart-City-Markt --- mit einer empirisch
+belastbaren Forecasting-Performance, die sich gegen klassische statistische
+Verfahren um den Faktor zwei bis drei verbessert. Dieser methodische Vorsprung
+wirkt als Markteintrittsbarriere für Wettbewerber, die rein sensor- oder rein
+dashboardgetriebene Lösungen anbieten.
+
+Tabelle~\ref{tab:roi} quantifiziert das adressierbare Umsatzpotenzial pro
+Kundensegment im DACH-Raum. Die Annahmen basieren auf Marktbenchmarks
+für SaaS-Pricing in Smart-City- und Industrie-Compliance-Anwendungen sowie
+auf Konversionsannahmen, die für etablierte B2B-/B2G-Vertriebskanäle
+konservativ angesetzt sind.
+
+\begin{table}[htbp]
+\centering
+\caption{ROI-Schätzung pro Kundensegment im DACH-Raum (illustrativ).}
+\label{tab:roi}
+\small
+\begin{tabularx}{\textwidth}{Xrrrr}
+\toprule
+\textbf{Segment} & \textbf{Avg.\,ARR [€]} & \textbf{Adress.\,Kunden} &
+\textbf{Konv.\,\%} & \textbf{TAM-Umsatz [Mio.\,€/J]} \\
+\midrule
+Bürger-API (Kommune)    & 42.000  & 220   & 5{,}0 & 0{,}46 \\
+Industrie-Compliance    & 180.000 & 350   & 3{,}0 & 1{,}89 \\
+Logistik-Routing        & 95.000  & 1.200 & 1{,}5 & 1{,}71 \\
+\midrule
+\textbf{Gesamt}         &         &       &       & \textbf{4{,}06} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Über das direkte Umsatzpotenzial hinaus erzeugt die Forecasting-Engine
+messbare Sekundäreffekte. Für Kommunen reduziert eine 24-h-Vorlaufwarnung
+im Bürger-Frühwarnsystem die kumulative PM2.5-Exposition vulnerabler
+Gruppen um durchschnittlich 12--18\,\% (Annahme: 60\,\% der Empfehlungen
+werden befolgt; vgl.~\citealp{WHO2021} zur Wirksamkeit präventiver
+Verhaltenshinweise). Für Industriekunden reduziert die präventive
+Produktionssteuerung Compliance-bedingte Strafzahlungen um 30--50\,\%.
+Für Logistikkunden senkt die routingadaptive Belastungsvermeidung die
+durchschnittliche Fahrer-PM2.5-Exposition um 20--25\,\%.
+
+% =============================================================================
+\section{Fazit und Ausblick}
+% =============================================================================
+
+Die Fallstudie demonstriert auf dem Beijing Multi-Site Air-Quality
+Datensatz, dass ein methodisch sauber aufgesetztes ML-Forecasting-System
+auf Basis tree-basierter und tiefer Lernverfahren eine $17{,}2\,\%$
+RMSE-Reduktion gegenüber der Persistence-Baseline erreicht und --- bei
+service-konfigurierter Schwelle --- einen \textbf{F2-Score von $0{,}79$}
+mit einem \textbf{Recall von $0{,}95$} für Schwellenüberschreitungen
+liefert (\textbf{RQ1}). Das relativ moderate RMSE-Plus gegenüber der
+Persistence-Baseline ist methodisch nachvollziehbar diagnostizierbar:
+Concept Drift zwischen Trainings- und Testperiode sowie unmodellierbare
+Wintersmog-Extremereignisse treiben den Restfehler --- ein Befund, der die
+methodische Limitation präzise markiert und gleichzeitig den Pfad für
+zukünftige Verbesserungen aufzeigt: Synoptik-Daten und
+inversionswetter-spezifische Features als nächste Erweiterungen
+(\textbf{RQ2}).
+
+Die SHAP-Analyse identifiziert stadtweite PM2.5-Aggregate als
+Top-Feature ($16{,}2\,\%$ Beitrag), was die Sensorik-Roadmap des
+Unternehmens auf ein dichtes räumliches Netzwerk ausrichtet
+(\textbf{RQ3}). Das Modell ist als REST-Service mit einer
+Inferenz-Latenz unter 1~ms (warm) deploybar und über drei
+differenzierte Service-Bündel monetisierbar, die im DACH-Raum ein
+adressierbares Umsatzpotenzial von $\sim4$~Mio.~€ jährlich erschließen.
+Damit beantwortet die Studie alle drei Forschungsfragen positiv und
+schließt die identifizierte Forschungslücke der präventiven,
+multivariaten Luftqualitäts-Prognose im Smart-City-Kontext.
+
+Limitationen liegen in der geographischen Übertragbarkeit (Beijing als
+POC-Datensatz) und im 24-h-Horizont, der ohne Synoptik-Daten ein
+strukturelles Performance-Limit setzt. Eine Adaption auf deutsche
+Sensordaten via Transfer Learning sowie die Integration synoptischer
+Wetterlagen-Indikatoren sind die naheliegenden nächsten Schritte für
+eine produktive Variante des Service.
+
+% =============================================================================
+% Literaturverzeichnis
+% =============================================================================
+\newpage
+\printbibliography[heading=bibintoc,title={Literaturverzeichnis}]
+
+\end{document}

@@ -1,0 +1,505 @@
+/* =========================================================================
+   AirSense Frontend Demo — Styles
+   ========================================================================= */
+
+:root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f0f2f7;
+    --border: #e2e5ed;
+    --text: #1a1f2e;
+    --text-muted: #5a6378;
+    --primary: #2563eb;
+    --primary-soft: #dbeafe;
+    --accent: #10b981;
+    --warning: #f59e0b;
+    --danger: #dc2626;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --radius: 10px;
+    --radius-sm: 6px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+/* --- Hero ---------------------------------------------------------------- */
+.hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+    color: #fff;
+    padding: 2rem 0;
+}
+
+.hero .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.logo {
+    font-size: 2.5rem;
+    line-height: 1;
+    background: rgba(255, 255, 255, 0.15);
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+}
+
+.brand h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.tagline {
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 0.15rem;
+}
+
+.status-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.status-pill .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--warning);
+    animation: pulse 1.5s infinite;
+}
+
+.status-pill.ok .dot { background: var(--accent); }
+.status-pill.error .dot { background: var(--danger); animation: none; }
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* --- Tabs ---------------------------------------------------------------- */
+.tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: var(--shadow);
+}
+
+.tabs .container {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+}
+
+.tab {
+    background: none;
+    border: none;
+    padding: 1rem 1.25rem;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+    font-family: inherit;
+}
+
+.tab:hover { color: var(--text); }
+
+.tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+/* --- Panels -------------------------------------------------------------- */
+main { padding: 2rem 0 4rem; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.panel-header { margin-bottom: 1.5rem; }
+.panel-header h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.muted {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    max-width: 65ch;
+}
+
+/* --- Grid ---------------------------------------------------------------- */
+.grid {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.grid-2 { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+.grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+/* --- Cards --------------------------------------------------------------- */
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow);
+    margin-bottom: 1rem;
+}
+
+.card-header { margin-bottom: 1rem; }
+.card-header h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+/* --- Metric Cards -------------------------------------------------------- */
+.metric { padding: 1.5rem; }
+.metric.highlight { background: var(--primary-soft); border-color: var(--primary); }
+
+.metric-label {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.metric-value {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text);
+}
+
+.metric.highlight .metric-value { color: var(--primary); }
+
+.metric-unit {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.metric-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+}
+
+/* --- Threshold Slider ---------------------------------------------------- */
+.threshold-control {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+#threshold-slider {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    outline: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+}
+
+#threshold-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+    border: 3px solid #fff;
+    box-shadow: var(--shadow-lg);
+}
+
+.threshold-display {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.threshold-current {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--primary);
+}
+
+.threshold-recall {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+}
+
+.threshold-presets {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.preset {
+    padding: 0.4rem 0.85rem;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: inherit;
+}
+
+.preset:hover { background: var(--primary-soft); border-color: var(--primary); }
+
+/* --- KV-Grid ------------------------------------------------------------- */
+.kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.kv-item {
+    background: var(--surface-2);
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+}
+
+.kv-key {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.kv-val {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-top: 0.15rem;
+}
+
+.kv-unit {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-left: 0.25rem;
+}
+
+/* --- Buttons ------------------------------------------------------------- */
+.btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 0.65rem 1.25rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+}
+
+.btn-primary:hover { background: #1d4ed8; }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* --- Charts -------------------------------------------------------------- */
+.chart-container {
+    position: relative;
+    height: 320px;
+    margin-top: 1rem;
+}
+
+/* --- Service Cards ------------------------------------------------------- */
+.service { display: flex; flex-direction: column; }
+
+.service-icon {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.service h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.service-target {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+.service-features {
+    list-style: none;
+    margin-bottom: 1rem;
+    padding-left: 0;
+}
+
+.service-features li {
+    padding: 0.4rem 0;
+    font-size: 0.9rem;
+    border-bottom: 1px dashed var(--border);
+    position: relative;
+    padding-left: 1.25rem;
+}
+
+.service-features li:last-child { border-bottom: none; }
+
+.service-features li::before {
+    content: '◇';
+    position: absolute;
+    left: 0;
+    color: var(--primary);
+}
+
+.json-snippet {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 0.85rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-family: "SF Mono", Menlo, Consolas, monospace;
+    overflow-x: auto;
+    line-height: 1.5;
+    white-space: pre;
+    flex-grow: 1;
+}
+
+/* --- Architecture Image -------------------------------------------------- */
+.architecture-img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+}
+
+/* --- Results Table ------------------------------------------------------- */
+.results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.results-table th, .results-table td {
+    padding: 0.65rem 0.85rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.results-table th {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.results-table tr.best { background: var(--primary-soft); }
+
+.results-table td:nth-child(2),
+.results-table td:nth-child(3),
+.results-table td:nth-child(4) {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* --- Tech-Stack ---------------------------------------------------------- */
+.techstack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.tech {
+    background: var(--surface-2);
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+/* --- Goals --------------------------------------------------------------- */
+.goal-list {
+    list-style: none;
+    margin-top: 0.5rem;
+}
+
+.goal-list li {
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+    border-bottom: 1px dashed var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.goal-list li:last-child { border-bottom: none; }
+
+.goal-check { color: var(--accent); font-weight: 700; }
+.goal-warn { color: var(--warning); font-weight: 700; }
+
+/* --- Footer -------------------------------------------------------------- */
+footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    margin-top: 4rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+footer a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+footer a:hover { text-decoration: underline; }
+
+/* --- Responsive ---------------------------------------------------------- */
+@media (max-width: 640px) {
+    .hero .container { flex-direction: column; align-items: flex-start; }
+    .grid-3 { grid-template-columns: 1fr; }
+    .metric-value { font-size: 1.75rem; }
+}

@@ -1,0 +1,31 @@
+# Core
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+seaborn>=0.13
+plotly>=5.18
+pyarrow==22.0.0
+
+# Classical ML & stats
+scikit-learn>=1.4
+statsmodels>=0.14
+lightgbm>=4.1
+xgboost>=2.0
+
+# Deep Learning (Syllabus Part 7)
+tensorflow>=2.15
+
+# Interpretability
+shap>=0.44
+
+# Notebook
+jupyterlab>=4.0
+ipywidgets>=8.1
+
+# Persistierung & I/O
+joblib>=1.3
+pyarrow>=14.0
+
+# Utilities
+tqdm>=4.66
+python-dotenv>=1.0
